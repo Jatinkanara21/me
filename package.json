@@ -1,17 +1,26 @@
 {
-  "name": "smart-medicine-scanner",
+  "name": "me",
   "version": "1.0.0",
-  "description": "A web app where users can scan a medicine strip or box and the AI tells them what it is.",
+  "description": "Personal site with backend",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "nodemon server.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
   "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.3.1",
     "express": "^4.18.2",
-    "multer": "^1.4.5-lts.1"
-  }
+    "express-rate-limit": "^6.8.0",
+    "helmet": "^6.0.1",
+    "multer": "^1.4.5-lts.1",
+    "nodemailer": "^6.9.4"
+  },
+  "devDependencies": {
+    "nodemon": "^2.0.22"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
 }
