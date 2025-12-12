@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Medicine Scanner</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1 class="logo">Smart Medicine Scanner</h1>
+            <nav>
+                <ul>
+                    <li><a href="#home">Home</a></li>
+                    <li><a href="#features">Features</a></li>
+                    <li><a href="#try">Try Now</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <section id="home" class="hero">
+        <div class="container">
+            <h2>Scan Medicine. Check Safety.</h2>
+            <p>Upload or scan a medicine strip to instantly check if it's genuine and safe.</p>
+            <a href="#try" class="btn">Try Now</a>
+        </div>
+    </section>
+
+    <section id="features" class="features">
+        <div class="container">
+            <h2>Features</h2>
+            <ul>
+                <li><strong>Fake Check:</strong> Detect genuine vs fake packaging.</li>
+                <li><strong>Expiry Scan:</strong> OCR reads expiry date.</li>
+                <li><strong>Interaction Warning:</strong> Add medicines and get safety alerts.</li>
+                <li><strong>Dosage Guide:</strong> AI explains how to take and what to avoid.</li>
+                <li><strong>PDF Report:</strong> Download and share health report.</li>
+            </ul>
+        </div>
+    </section>
+
+    <section id="try" class="try">
+        <div class="container">
+            <h2>Try It Now</h2>
+            <div class="upload-box">
+                <form id="uploadForm">
+                    <p>Upload Medicine Image</p>
+                    <input type="file" name="medicineImage" accept="image/*" required>
+                    <button type="submit" class="btn">Scan</button>
+                </form>
+                <p>or</p>
+                <button id="cameraBtn" class="btn">Open Camera to Scan</button>
+            </div>
+            <div id="cameraContainer" style="display: none; margin-top: 1rem;">
+                <video id="cameraFeed" width="100%" autoplay></video>
+                <button id="snapBtn" class="btn">Snap</button>
+                <button id="cancelBtn" class="btn">Cancel</button>
+            </div>
+            <div id="results" style="display: none; margin-top: 2rem;">
+                <h3>Scan Results</h3>
+                <p id="loading" style="display: none;">Scanning...</p>
+                <p><strong>Genuine:</strong> <span id="genuine"></span></p>
+                <p><strong>Expiry:</strong> <span id="expiry"></span></p>
+                <p><strong>Side Effects:</strong> <span id="sideEffects"></span></p>
+                <p><strong>Dosage:</strong> <span id="dosage"></span></p>
+                <p><strong>Interactions:</strong> <span id="interactions"></span></p>
+                <p><a id="reportLink" href="#" download>Download PDF Report</a></p>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2025 Smart Medicine Scanner. All rights reserved.</p>
+            <ul>
+                <li><a href="#">Contact</a></li>
+                <li><a href="#">Privacy Policy</a></li>
+                <li><a href="#">Terms</a></li>
+            </ul>
+        </div>
+    </footer>
+
+    <script>
+        const uploadForm = document.getElementById('uploadForm');
+        const cameraBtn = document.getElementById('cameraBtn');
+        const cameraContainer = document.getElementById('cameraContainer');
+        const cameraFeed = document.getElementById('cameraFeed');
+        const snapBtn = document.getElementById('snapBtn');
+        const cancelBtn = document.getElementById('cancelBtn');
+        const resultsDiv = document.getElementById('results');
+        const loadingP = document.getElementById('loading');
+        let stream;
+
+        uploadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            handleScan(formData);
+        });
+
+        cameraBtn.addEventListener('click', async () => {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+                cameraFeed.srcObject = stream;
+                cameraContainer.style.display = 'block';
+                uploadForm.style.display = 'none';
+                cameraBtn.style.display = 'none';
+            } catch (error) {
+                console.error('Error accessing camera:', error);
+                alert('Could not access the camera. Please make sure you have a camera connected and have granted permission.');
+            }
+        });
+
+        snapBtn.addEventListener('click', () => {
+            const canvas = document.createElement('canvas');
+            canvas.width = cameraFeed.videoWidth;
+            canvas.height = cameraFeed.videoHeight;
+            const context = canvas.getContext('2d');
+            context.drawImage(cameraFeed, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(blob => {
+                const formData = new FormData();
+                formData.append('medicineImage', blob, 'scan.jpg');
+                handleScan(formData);
+                stopCamera();
+            }, 'image/jpeg');
+        });
+
+        cancelBtn.addEventListener('click', () => {
+            stopCamera();
+        });
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+            cameraContainer.style.display = 'none';
+            uploadForm.style.display = 'block';
+            cameraBtn.style.display = 'block';
+        }
+
+        async function handleScan(formData) {
+            loadingP.style.display = 'block';
+            resultsDiv.style.display = 'none';
+
+            try {
+                const response = await fetch('/scan', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                document.getElementById('genuine').textContent = data.genuine;
+                document.getElementById('expiry').textContent = data.expiry;
+                document.getElementById('sideEffects').textContent = data.sideEffects;
+                document.getElementById('dosage').textContent = data.dosage;
+                document.getElementById('interactions').textContent = data.interactions;
+                document.getElementById('reportLink').href = data.reportUrl;
+                resultsDiv.style.display = 'block';
+            } catch (error) {
+                console.error('Error:', error);
+                alert('An error occurred while scanning. Please try again.');
+            } finally {
+                loadingP.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
